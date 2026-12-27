@@ -35,6 +35,10 @@ import {
 
 const SALT_ROUNDS = 12;
 
+// Kitni galat attempts ke baad lock, aur kitne minute ke liye
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
 // Token banao aur verification mail bhejo
 const issueVerificationEmail = async (user) => {
   const token = await createEmailToken(
@@ -42,6 +46,27 @@ const issueVerificationEmail = async (user) => {
     EMAIL_TOKEN_TYPES.EMAIL_VERIFICATION
   );
   await sendVerificationEmail(user, token);
+};
+
+// Galat password ki ginti badhao, limit pe pahunche to account lock karo
+const registerFailedLogin = async (user) => {
+  const updated = await User.findByIdAndUpdate(
+    user._id,
+    { $inc: { failedLoginAttempts: 1 } },
+    { new: true }
+  );
+
+  if (updated && updated.failedLoginAttempts >= MAX_FAILED_ATTEMPTS) {
+    await User.updateOne(
+      { _id: user._id },
+      {
+        $set: {
+          lockUntil: new Date(Date.now() + LOCK_MINUTES * 60 * 1000),
+          failedLoginAttempts: 0, // lock khulne ke baad dobara 5 mauke
+        },
+      }
+    );
+  }
 };
 
 export const register = asyncHandler(async (req, res) => {
@@ -80,7 +105,16 @@ export const login = asyncHandler(async (req, res) => {
   // 1. User dhundo. passwordHash default me hidden hai, isliye +passwordHash
   const user = await User.findOne({ email }).select('+passwordHash');
 
-  // 2. Password match karo (Google user ka passwordHash nahi hota)
+  // 2. Account lock hai kya? Password check karne se pehle hi roko
+  if (user && user.lockUntil && user.lockUntil > new Date()) {
+    const minutesLeft = Math.ceil((user.lockUntil - new Date()) / 60000);
+    throw new ApiError(
+      429,
+      `Too many failed attempts. Try again in ${minutesLeft} minute(s).`
+    );
+  }
+
+  // 3. Password match karo (Google user ka passwordHash nahi hota)
   const isPasswordCorrect =
     user && user.passwordHash
       ? await bcrypt.compare(password, user.passwordHash)
@@ -88,10 +122,21 @@ export const login = asyncHandler(async (req, res) => {
 
   // Email galat ho ya password galat, message same
   if (!isPasswordCorrect) {
+    if (user) {
+      await registerFailedLogin(user);
+    }
     throw new ApiError(401, 'Invalid email or password');
   }
 
-  // 3. Email verify hui hai? (password sahi tha, to ab batana safe hai)
+  // 4. Password sahi hai, to ginti aur lock saaf karo
+  if (user.failedLoginAttempts > 0 || user.lockUntil) {
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { failedLoginAttempts: 0, lockUntil: null } }
+    );
+  }
+
+  // 5. Email verify hui hai? (password sahi tha, to ab batana safe hai)
   if (!user.isEmailVerified) {
     throw new ApiError(
       403,
@@ -99,8 +144,8 @@ export const login = asyncHandler(async (req, res) => {
     );
   }
 
-  // 4. Dono token banao aur cookies me daalo
-  const accessToken = signAccessToken(user._id.toString());
+  // 6. Dono token banao aur cookies me daalo
+  const accessToken = signAccessToken(user._id.toString(), user.tokenVersion);
   const refreshToken = await createRefreshToken(user._id);
   setAccessTokenCookie(res, accessToken);
   setRefreshTokenCookie(res, refreshToken);
@@ -186,12 +231,17 @@ export const resetPassword = asyncHandler(async (req, res) => {
     EMAIL_TOKEN_TYPES.PASSWORD_RESET
   );
 
-  // 2. Naya password hash karke save karo.
-  // Link email se khola gaya, to email ownership bhi sabit ho gayi
+  // 2. Naya password save karo, tokenVersion badhao (purane access tokens bekaar),
+  // aur lock bhi hata do. Link email se khola gaya, to email ownership bhi sabit hui
   const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
   const user = await User.findByIdAndUpdate(userId, {
-    passwordHash,
-    isEmailVerified: true,
+    $set: {
+      passwordHash,
+      isEmailVerified: true,
+      failedLoginAttempts: 0,
+      lockUntil: null,
+    },
+    $inc: { tokenVersion: 1 },
   });
 
   if (!user) {
@@ -209,6 +259,56 @@ export const resetPassword = asyncHandler(async (req, res) => {
     success: true,
     message:
       'Password reset successfully. Please login with your new password.',
+  });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  // req.user me passwordHash nahi hota, isliye dobara +passwordHash ke saath lo
+  const user = await User.findById(req.user._id).select('+passwordHash');
+
+  // Google se bane user ka password hai hi nahi
+  if (!user || !user.passwordHash) {
+    throw new ApiError(
+      400,
+      'Your account uses Google login, so there is no password to change.'
+    );
+  }
+
+  // Purana password sahi hai? (400 dete hain, 401 nahi, taaki frontend refresh loop me na jaye)
+  const isCurrentCorrect = await bcrypt.compare(
+    currentPassword,
+    user.passwordHash
+  );
+  if (!isCurrentCorrect) {
+    throw new ApiError(400, 'Current password is incorrect');
+  }
+
+  // Naya password purane jaisa nahi hona chahiye
+  const isSameAsOld = await bcrypt.compare(newPassword, user.passwordHash);
+  if (isSameAsOld) {
+    throw new ApiError(
+      400,
+      'New password must be different from the current password'
+    );
+  }
+
+  // Naya password save karo aur tokenVersion badhao
+  const passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+  await User.updateOne(
+    { _id: user._id },
+    { $set: { passwordHash }, $inc: { tokenVersion: 1 } }
+  );
+
+  // Saare devices ke sessions band, is device ke bhi. Dobara login karna padega
+  await revokeAllUserTokens(user._id);
+  clearAccessTokenCookie(res);
+  clearRefreshTokenCookie(res);
+
+  res.status(200).json({
+    success: true,
+    message: 'Password changed successfully. Please login again.',
   });
 });
 
@@ -265,7 +365,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
           );
         } else {
           // Unverified account: shayad kisi ne is email se bina malik bane register kiya.
-          // Password hata do, aur purane sessions band karo
+          // Password hata do, purane tokens bekaar karo aur sessions band karo
           await User.updateOne(
             { _id: user._id },
             {
@@ -275,6 +375,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
                 isEmailVerified: true,
               },
               $unset: { passwordHash: 1 },
+              $inc: { tokenVersion: 1 },
             }
           );
           await revokeAllUserTokens(user._id);
@@ -291,9 +392,15 @@ export const googleCallback = asyncHandler(async (req, res) => {
       }
     }
 
-    // 5. Normal login jaisi hi dono cookies
-    const accessToken = signAccessToken(user._id.toString());
-    const refreshToken = await createRefreshToken(user._id);
+    // 5. Taaza copy lo, taaki tokenVersion sahi mile
+    const freshUser = await User.findById(user._id);
+
+    // 6. Normal login jaisi hi dono cookies
+    const accessToken = signAccessToken(
+      freshUser._id.toString(),
+      freshUser.tokenVersion
+    );
+    const refreshToken = await createRefreshToken(freshUser._id);
     setAccessTokenCookie(res, accessToken);
     setRefreshTokenCookie(res, refreshToken);
 
@@ -320,7 +427,7 @@ export const refresh = asyncHandler(async (req, res) => {
       throw new ApiError(401, 'User no longer exists');
     }
 
-    setAccessTokenCookie(res, signAccessToken(userId));
+    setAccessTokenCookie(res, signAccessToken(userId, user.tokenVersion));
     setRefreshTokenCookie(res, newToken);
 
     res.status(200).json({

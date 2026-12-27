@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+
+@theme {
+  --breakpoint-xs: 30rem; /* 480px */
+}
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900 antialiased;
+  }
+}
