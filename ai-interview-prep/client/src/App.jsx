@@ -5,6 +5,8 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import QuestionSetFormPage from './pages/QuestionSetFormPage.jsx';
+import QuestionSetsPage from './pages/QuestionSetsPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
@@ -31,6 +33,15 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/question-sets" element={<QuestionSetsPage />} />
+            <Route
+              path="/question-sets/new"
+              element={<QuestionSetFormPage key="create" />}
+            />
+            <Route
+              path="/question-sets/:id/edit"
+              element={<QuestionSetFormPage key="edit" />}
+            />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Route>

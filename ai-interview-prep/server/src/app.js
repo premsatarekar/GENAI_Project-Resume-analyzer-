@@ -7,6 +7,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
+import questionSetRoutes from './routes/questionSetRoutes.js';
 
 const app = express();
 
@@ -56,6 +57,7 @@ app.get('/api/health', (req, res) => {
 
 // Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/question-sets', questionSetRoutes);
 
 // Ye dono hamesha sabse last me
 app.use(notFound);

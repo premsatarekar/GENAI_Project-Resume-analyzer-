@@ -9,9 +9,11 @@ export const APP_TEXT = {
     googleButton: 'Continue with Google',
     showPassword: 'Show password',
     hidePassword: 'Hide password',
+    cancel: 'Cancel',
   },
   nav: {
     dashboard: 'Dashboard',
+    questionSets: 'Question sets',
     settings: 'Settings',
     mainLabel: 'Main navigation',
     openMenu: 'Open menu',
@@ -125,6 +127,11 @@ export const APP_TEXT = {
     emptyTitle: 'No question sets yet',
     emptyBody:
       'Creating question sets and generating answers will be available in the next update.',
+    setsTitle: 'Your question sets',
+    setsBody:
+      'Group your interview questions by technology, choose how every answer should be structured, and keep everything in one place.',
+    setsCreate: 'Create a question set',
+    setsView: 'View all sets',
   },
   onboarding: {
     title: 'Getting started',
@@ -171,6 +178,98 @@ export const APP_TEXT = {
       googleTitle: 'Password not available',
       googleBody:
         'Your account uses Google login, so there is no password to change.',
+    },
+  },
+  questionSets: {
+    title: 'Question sets',
+    subtitle: 'Your interview questions, grouped by technology.',
+    newButton: 'New question set',
+    setsUsed: (count, max) => `${count} of ${max} sets used`,
+    limitReached: (max) =>
+      `You have reached the limit of ${max} question sets. Delete one to add a new one.`,
+    loading: 'Loading your question sets...',
+    loadFailed: 'Could not load your question sets',
+    retry: 'Try again',
+    emptyTitle: 'No question sets yet',
+    emptyBody: 'Create your first set to start preparing for your interviews.',
+    questionCount: (count) =>
+      `${count} ${count === 1 ? 'question' : 'questions'}`,
+    updated: 'Updated',
+    edit: 'Edit',
+    delete: 'Delete',
+    editAria: (title) => `Edit ${title}`,
+    deleteAria: (title) => `Delete ${title}`,
+    deleteTitle: 'Delete this question set?',
+    deleteDescription: (title) =>
+      `"${title}" and all its questions will be permanently deleted. This cannot be undone.`,
+    deleteConfirm: 'Delete',
+    deleting: 'Deleting...',
+    deleteSuccess: 'Question set deleted',
+    deleteFailed: 'Could not delete the question set. Please try again.',
+    experienceLevels: {
+      fresher: 'Fresher (0-1 years)',
+      junior: 'Junior (1-3 years)',
+      mid: 'Mid-level (3-5 years)',
+      senior: 'Senior (5+ years)',
+    },
+    sections: {
+      definition: {
+        label: 'Interview definition',
+        description: 'A short, interview-ready definition.',
+      },
+      simpleExplanation: {
+        label: 'Simple explanation',
+        description: 'The concept explained in easy words.',
+      },
+      howItWorks: {
+        label: 'How it works',
+        description: 'The step by step flow behind it.',
+      },
+      codeExample: {
+        label: 'Code example',
+        description: 'A practical code snippet.',
+      },
+      useCase: {
+        label: 'Real-world use case',
+        description: 'Where it is used in real projects.',
+      },
+      interviewPoints: {
+        label: 'Important interview points',
+        description: 'Key points worth remembering.',
+      },
+    },
+    form: {
+      createTitle: 'New question set',
+      editTitle: 'Edit question set',
+      subtitle: 'Add your questions and choose how answers should be written.',
+      loading: 'Loading question set...',
+      notFoundTitle: 'Question set not found',
+      backToList: 'Back to question sets',
+      titleField: {
+        label: 'Title',
+        placeholder: 'For example: Node.js basics',
+      },
+      technologyField: {
+        label: 'Technology',
+        placeholder: 'For example: Node.js',
+      },
+      experienceLabel: 'Experience level',
+      questionsLegend: 'Questions',
+      questionsCounter: (count, max) => `${count} of ${max} questions`,
+      questionLabel: (number) => `Question ${number}`,
+      questionPlaceholder: 'Type your interview question',
+      removeQuestion: (number) => `Remove question ${number}`,
+      addQuestion: 'Add question',
+      maxQuestionsReached: 'You have reached the maximum number of questions.',
+      sectionsLegend: 'Answer format',
+      sectionsHint: 'Choose which sections every AI answer should include.',
+      create: 'Create question set',
+      creating: 'Creating...',
+      saveChanges: 'Save changes',
+      saving: 'Saving...',
+      createSuccess: 'Question set created',
+      updateSuccess: 'Question set updated',
+      saveFailed: 'Could not save the question set. Please try again.',
     },
   },
 };
