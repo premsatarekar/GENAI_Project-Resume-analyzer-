@@ -8,6 +8,7 @@ import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import authRoutes from './routes/authRoutes.js';
 import questionSetRoutes from './routes/questionSetRoutes.js';
+import usageRoutes from './routes/usageRoutes.js';
 
 const app = express();
 
@@ -58,6 +59,7 @@ app.get('/api/health', (req, res) => {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/question-sets', questionSetRoutes);
+app.use('/api/usage', usageRoutes);
 
 // Ye dono hamesha sabse last me
 app.use(notFound);

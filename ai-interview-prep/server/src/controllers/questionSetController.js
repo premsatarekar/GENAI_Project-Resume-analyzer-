@@ -1,19 +1,9 @@
 import { MAX_SETS_PER_USER } from '../constants/questionSet.js';
+import { GeneratedAnswer } from '../models/GeneratedAnswer.js';
 import { QuestionSet } from '../models/QuestionSet.js';
+import { findOwnedSet } from '../services/questionSetService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-
-// Sirf logged-in user ka apna set. userId hamesha req.user se aata hai.
-// Doosre ka set ho ya exist hi na kare, dono me same 404
-const findOwnedSet = async (setId, userId) => {
-  const questionSet = await QuestionSet.findOne({ _id: setId, userId });
-
-  if (!questionSet) {
-    throw new ApiError(404, 'Question set not found');
-  }
-
-  return questionSet;
-};
 
 export const createQuestionSet = asyncHandler(async (req, res) => {
   const userId = req.user._id;
@@ -75,6 +65,19 @@ export const updateQuestionSet = asyncHandler(async (req, res) => {
   questionSet.set(req.body);
   await questionSet.save();
 
+  // Jo questions hat gaye, unke answers bhi hata do
+  if (req.body.questions) {
+    const keptQuestionIds = questionSet.questions.map(
+      (question) => question._id
+    );
+
+    await GeneratedAnswer.deleteMany({
+      userId: req.user._id,
+      questionSetId: questionSet._id,
+      questionId: { $nin: keptQuestionIds },
+    });
+  }
+
   res.status(200).json({
     success: true,
     message: 'Question set updated',
@@ -91,6 +94,12 @@ export const deleteQuestionSet = asyncHandler(async (req, res) => {
   if (result.deletedCount === 0) {
     throw new ApiError(404, 'Question set not found');
   }
+
+  // Is set ke saare answers bhi hata do
+  await GeneratedAnswer.deleteMany({
+    userId: req.user._id,
+    questionSetId: req.params.id,
+  });
 
   res.status(200).json({
     success: true,

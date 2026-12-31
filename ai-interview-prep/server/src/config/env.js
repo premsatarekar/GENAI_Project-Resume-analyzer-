@@ -25,6 +25,10 @@ const envSchema = z.object({
   GOOGLE_CALLBACK_URL: z
     .string()
     .url('GOOGLE_CALLBACK_URL must be a valid URL'),
+  AI_API_KEY: z.string().min(1, 'AI_API_KEY is required'),
+  AI_MODEL: z.string().min(1, 'AI_MODEL is required'),
+  AI_TIMEOUT_MS: z.coerce.number().int().positive().default(30000),
+  AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().positive().default(4096),
 });
 
 const result = envSchema.safeParse(process.env);

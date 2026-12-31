@@ -4,7 +4,9 @@ import { ApiError } from '../utils/ApiError.js';
 export const validate =
   (schema, source = 'body') =>
   (req, res, next) => {
-    const result = schema.safeParse(req[source]);
+    // Body na aaye to undefined hota hai, use khaali object maano
+    const input = req[source] ?? {};
+    const result = schema.safeParse(input);
 
     if (!result.success) {
       // Saare errors ek line me jod do: "email: Invalid email, password: Too short"
