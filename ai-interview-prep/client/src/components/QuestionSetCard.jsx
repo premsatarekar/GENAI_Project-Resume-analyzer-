@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ANSWERS_TEXT } from '../data/answersText.js';
 import { APP_TEXT } from '../data/appText.js';
 import { formatDate } from '../utils/formatDate.js';
 
@@ -25,7 +26,14 @@ function QuestionSetCard({ questionSet, onDelete }) {
         {text.updated} {formatDate(questionSet.updatedAt)}
       </p>
 
-      <div className="mt-5 flex flex-col gap-3 xs:flex-row">
+      <div className="mt-5 flex flex-col gap-3 xs:flex-row xs:flex-wrap">
+        <Link
+          to={`/question-sets/${questionSet._id}`}
+          aria-label={ANSWERS_TEXT.viewAnswersAria(questionSet.title)}
+          className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 xs:w-auto"
+        >
+          {ANSWERS_TEXT.viewAnswers}
+        </Link>
         <Link
           to={`/question-sets/${questionSet._id}/edit`}
           aria-label={text.editAria(questionSet.title)}
