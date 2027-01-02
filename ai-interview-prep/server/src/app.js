@@ -32,11 +32,13 @@ app.use(express.json({ limit: '10kb' }));
 // Cookies padhna
 app.use(cookieParser());
 
-// Ek IP se 15 minute me max 100 requests
+// Ek IP se 15 minute me max 300 requests.
+// (Generate ke dauran page har 2.5 second me poochta hai, isliye 100 kam padta tha.
+// Login/register jaise sensitive routes pe alag sakht limit hai.)
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100,
+    max: 300,
     standardHeaders: true,
     legacyHeaders: false,
     message: {

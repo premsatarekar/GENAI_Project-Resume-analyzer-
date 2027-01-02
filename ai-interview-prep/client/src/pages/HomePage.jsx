@@ -1,124 +1,85 @@
-import { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast';
-import { FiAlertCircle, FiCheckCircle, FiRefreshCw } from 'react-icons/fi';
-import api from '../api/axios.js';
+import { Link, Navigate } from 'react-router';
+import FullPageLoader from '../components/FullPageLoader.jsx';
 import { APP_TEXT } from '../data/appText.js';
+import { LANDING_TEXT } from '../data/landingText.js';
+import { useAuth } from '../hooks/useAuth.js';
 
 function HomePage() {
-  // status teen me se ek: 'loading' | 'success' | 'error'
-  const [status, setStatus] = useState('loading');
-  const [message, setMessage] = useState('');
+  const { isAuthenticated, isLoading } = useAuth();
 
-  const checkServer = useCallback(async (signal, showToast = false) => {
-    try {
-      const response = await api.get('/health', { signal });
-      setMessage(response.data.message);
-      setStatus('success');
-      if (showToast) {
-        toast.success(APP_TEXT.health.toastSuccess);
-      }
-    } catch (error) {
-      // Page chhodne par request cancel hui, to kuch mat dikhao
-      if (error.code === 'ERR_CANCELED') {
-        return;
-      }
-      setMessage(error.response?.data?.message || APP_TEXT.health.networkError);
-      setStatus('error');
-      if (showToast) {
-        toast.error(APP_TEXT.health.toastError);
-      }
-    }
-  }, []);
+  if (isLoading) {
+    return <FullPageLoader />;
+  }
 
-  // Page khulte hi ek baar check karo
-  useEffect(() => {
-    const controller = new AbortController();
-    checkServer(controller.signal);
-    return () => controller.abort();
-  }, [checkServer]);
-
-  const handleRetry = async () => {
-    setStatus('loading');
-    await checkServer(undefined, true);
-  };
+  if (isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-8 xs:px-6 sm:px-8">
-      <section className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-sm xs:p-6 sm:p-8">
-        <h1 className="text-xl font-semibold xs:text-2xl sm:text-3xl">
-          {APP_TEXT.appName}
-        </h1>
-        <p className="mt-2 text-sm text-slate-600 sm:text-base">
-          {APP_TEXT.tagline}
-        </p>
-
-        <div className="mt-6 border-t border-slate-200 pt-6">
-          <h2 className="text-sm font-medium text-slate-500">
-            {APP_TEXT.health.title}
-          </h2>
-
-          <div
-            className="mt-3 flex items-start gap-2"
-            role="status"
-            aria-live="polite"
+    <div className="min-h-screen">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-4 xs:px-6 sm:px-8">
+          <span className="text-base font-semibold xs:text-lg">
+            {APP_TEXT.appName}
+          </span>
+          <Link
+            to="/login"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
           >
-            {status === 'loading' && (
-              <>
-                <FiRefreshCw
-                  className="mt-1 shrink-0 animate-spin text-slate-500"
-                  aria-hidden="true"
-                />
-                <p className="text-slate-700">{APP_TEXT.health.checking}</p>
-              </>
-            )}
-
-            {status === 'success' && (
-              <>
-                <FiCheckCircle
-                  className="mt-1 shrink-0 text-green-600"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="font-medium text-green-700">
-                    {APP_TEXT.health.connected}
-                  </p>
-                  <p className="break-words text-sm text-slate-600">
-                    {message}
-                  </p>
-                </div>
-              </>
-            )}
-
-            {status === 'error' && (
-              <>
-                <FiAlertCircle
-                  className="mt-1 shrink-0 text-red-600"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0">
-                  <p className="font-medium text-red-700">
-                    {APP_TEXT.health.failed}
-                  </p>
-                  <p className="break-words text-sm text-slate-600">
-                    {message}
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRetry}
-            disabled={status === 'loading'}
-            className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60 xs:w-auto"
-          >
-            <FiRefreshCw aria-hidden="true" />
-            {APP_TEXT.health.retry}
-          </button>
+            {LANDING_TEXT.login}
+          </Link>
         </div>
-      </section>
-    </main>
+      </header>
+
+      <main className="mx-auto w-full max-w-5xl px-4 py-10 xs:px-6 sm:px-8 sm:py-16">
+        <section className="max-w-2xl">
+          <h1 className="text-3xl font-semibold xs:text-4xl sm:text-5xl">
+            {LANDING_TEXT.title}
+          </h1>
+          <p className="mt-4 text-base text-slate-600 sm:text-lg">
+            {LANDING_TEXT.subtitle}
+          </p>
+
+          <div className="mt-8 flex flex-col gap-3 xs:flex-row">
+            <Link
+              to="/register"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-slate-900 px-5 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 xs:w-auto"
+            >
+              {LANDING_TEXT.register}
+            </Link>
+            <Link
+              to="/login"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-md border border-slate-300 bg-white px-5 text-sm font-medium text-slate-900 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 xs:w-auto"
+            >
+              {LANDING_TEXT.login}
+            </Link>
+          </div>
+        </section>
+
+        <section aria-labelledby="features-heading" className="mt-12 sm:mt-16">
+          <h2 id="features-heading" className="text-lg font-semibold">
+            {LANDING_TEXT.featuresHeading}
+          </h2>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {LANDING_TEXT.features.map((feature) => (
+              <article
+                key={feature.title}
+                className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm"
+              >
+                <h3 className="font-semibold">{feature.title}</h3>
+                <p className="mt-2 text-sm text-slate-600">
+                  {feature.description}
+                </p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <p className="mt-10 text-xs text-slate-500">
+          {LANDING_TEXT.disclaimer}
+        </p>
+      </main>
+    </div>
   );
 }
 
